@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UtaStage | 歌枠演出エディター</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0d15;color:#f6f5ff;font:14px system-ui,sans-serif;accent-color:#ae94ff}main{max-width:1440px;margin:auto;padding:0 3vw 40px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:20px 0}b{font-size:23px;letter-spacing:-1px}b i{color:#bca4ff;font-style:normal}small,summary,.muted{color:#aaaac3;font-size:12px}.push{margin-left:auto}button,select,.btn,input[type=number]{background:#27283a;border:1px solid #39394f;color:inherit;padding:9px 13px;border-radius:9px;cursor:pointer;font:inherit}button:hover,.btn:hover,select:hover{border-color:#b6a0ff}.primary,#play{background:#bba5ff;color:#17102f;font-weight:700}section,aside,article,details{background:#151620;border:1px solid #292a3b;border-radius:16px;padding:17px;min-width:0}#grid{display:grid;grid-template-columns:1fr 320px;gap:16px}canvas{display:block;width:100%}#screen{background:repeating-conic-gradient(#20202e 0 25%,#191927 0 50%) 0/24px 24px;border-radius:10px;margin:14px 0}h3{margin:0;font-size:15px}#library{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}#library button{padding:0 0 6px;overflow:hidden;font-size:12px}#library canvas{margin-bottom:4px}hr{border:0;border-top:1px solid #323244;margin:14px 0}input[type=number]{width:88px;padding:6px}input[type=range]{min-width:50px;flex:1}input[type=color]{background:none;border:none;width:42px}aside .row{margin-top:11px}article,details{margin-top:16px}#track{position:relative;margin:12px 0 0;cursor:crosshair;touch-action:none;background:#10111a;border-radius:8px}#wave{height:56px}#needle{background:white;width:2px;position:absolute;top:0;bottom:0;pointer-events:none;box-shadow:0 0 6px #fff8}#lanes div{position:relative;height:32px;border-top:1px solid #242535}#lanes button{position:absolute;top:3px;height:26px;min-width:5px;padding:0 5px;white-space:nowrap;text-align:left;overflow:hidden;font-size:12px;background:#503d86;border-radius:6px}#lanes .back{background:#175867}#lanes .chosen{border:1px solid white}#clock{font:15px monospace;color:#dbcfff}#song{max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}summary{cursor:pointer}details{line-height:2}dialog{background:#1a1a2c;color:white;border:1px solid #504967;border-radius:16px;max-width:min(460px,94vw);padding:24px}dialog::backdrop{background:#040415bb}dialog button{margin:5px}#remove{color:#ffadbe}#edit[hidden],input[hidden]{display:none}@media(max-width:900px){#grid{grid-template-columns:1fr}#library{grid-template-columns:repeat(6,1fr)}main{padding:0 10px}section,aside,article{padding:12px}}@media(max-width:520px){#library{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header><b><i>✦</i> UtaStage</b><small>歌枠演出エディター</small><span class="push"></span><label class="btn">開く<input hidden type=file id=openFile accept=".json"></label><button id=save>保存</button><button class=primary id=exportBtn>↑ OBS用に出力</button></header>
+<div id=grid>
+<section><nav><h3>プレビュー</h3><select id=view><option value=all>合成</option><option value=front>前景のみ</option><option value=back>背景のみ</option></select><label class="btn push" id=portraitLabel>＋ 立ち絵<input hidden type=file id=portrait accept="image/png,image/jpeg,image/webp"></label><button hidden id=clearPic>外す</button></nav>
+<canvas width=1280 height=720 id=screen></canvas>
+<nav><button id=home title="先頭へ">|◀</button><button id=play>▶ 再生</button><strong id=clock></strong><label class=push><input type=checkbox id=repeat> ループ</label></nav>
+</section>
+<aside><nav><h3>エフェクト追加</h3><select class=push id=layer><option value=front>前景</option><option value=back>背景</option></select></nav>
+<div id=library></div><small>クリックで再生位置に追加</small><hr>
+<div id=edit><nav><h3 id=nameFx></h3><select id=side class=push><option value=front>前景</option><option value=back>背景</option></select><button id=remove>削除</button></nav>
+<div class=row><label><input type=checkbox id=always> 常時発動</label><label><input type=checkbox id=react> 音量に連動</label></div>
+<div class=row>開始 <input type=number step=.1 min=0 id=start> 長さ <input aria-label="長さ（秒）" type=number step=.1 min=.1 id=len></div>
+<div class=row>色<input type=color id=tint>濃さ<input type=range id=opacity min=0 max=100></div>
+<div class=row>速度<input type=range id=speed min=.2 max=3 step=.1><span id=rate></span></div></div>
+<hr><div class=row>背景色<input type=color id=base><label><input type=checkbox id=transparent> 背景も透過</label></div>
+</aside></div>
+<article><nav><h3>タイムライン</h3><label class=btn>♫ 音源を選択<input hidden id=audioFile type=file accept="audio/*"></label><span id=song class=muted>音源なし</span><label class=push>全長 <input type=number id=duration min=1 max=7200> 秒</label><button id=reset>演出をクリア</button></nav>
+<div id=track><canvas id=wave width=1800 height=90></canvas><div id=lanes></div><div id=needle></div></div></article>
+<details><summary>使い方・OBSでの重ね方</summary>音源を選び、波形をクリックして開始位置を決めます。追加先を選んで演出をクリック。バーをドラッグすると移動でき、選択後に開始と長さを秒で指定できます。常時発動は全長に適用されます。スペースで再生・停止。<br>保存するJSONに音源・立ち絵は含まれません。再編集時に同じ素材を選び直してください。立ち絵は確認専用です。<br>OBSのブラウザソースで「ローカルファイル」を選び、出力したHTMLを各々 1920 × 1080 で指定します。ソース一覧は上から前景、立ち絵、背景。曲に合わせる場合は両ソースのシーンアクティブ時の再読み込みを有効にし、曲と同時にシーンを開始してください。読み込みの時間差が生じる場合があります。</details>
+<dialog id=out><nav><h3>OBS用に出力</h3><button class=push id=closeBtn>閉じる</button></nav><p>ブラウザソース用HTML ／ 音声・立ち絵なし</p><label><input type=checkbox id=loopOut checked> 全長でループ（曲に合わせる場合はオフ）</label><p><button class=primary id=front>前景を保存</button><button class=primary id=back>背景を保存</button></p><small>前景は透過。音量の変化は演出データとして埋め込みます。OBSの設定は画面下の使い方をご覧ください。</small></dialog></main>
+<script>
+'use strict';
+function render(c,p,t,mode,pic){
+ const g=c.getContext('2d'),W=1280,H=720,pi=Math.PI,rand=n=>{let v=Math.sin(n*127.1+1)*43758.545;return v-Math.floor(v)};
+ g.setTransform(c.width/W,0,0,c.height/H,0,0);g.clearRect(0,0,W,H);
+ function glow(x,y,r,color){
+ let f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,color);f.addColorStop(1,color+'00');g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)}
+ if(mode!='front'&&!p.transparent){g.fillStyle=p.base;g.fillRect(0,0,W,H)}
+ for(let layer of ['back','front']){
+ if(mode!='all'&&layer!=mode)continue;
+ if(layer=='front'&&mode=='all'&&pic){
+ let k=Math.min(W/pic.width,H/pic.height);g.drawImage(pic,(W-pic.width*k)/2,H-pic.height*k,pic.width*k,pic.height*k)}
+ for(let e of p.fx){
+ if(e.side!=layer||(!e.always&&(t<e.start||t>=e.start+e.len)))continue;
+ let u=(t-(e.always?0:e.start))*e.speed,col=e.tint,v=e.react&&p.env.length?(p.env[Math.floor(t*30)]||0)/255:.5;
+ g.save();g.globalAlpha=e.opacity/100*(.55+.45*v);
+ if(e.id==5){
+ for(let j=0;j<6;j++){
+ let x=j*256,y=510+125*Math.sin(u*.65+j);glow(x,y,450,j%2?col:'#414dff')}
+ g.restore();continue}
+ for(let i=1;i<= (e.id==0?5:135);i++){
+ let x=rand(i)*W,y=rand(i+156)*H,r=(1+rand(i+312)*5)*(.7+v),a=rand(i+450)*6+u*(.6+rand(i)),k=i%3?col:'#fff0cb';
+ g.save();g.fillStyle=k;
+ if(e.id==0){
+ let tick=u/2.6+i/5,age=tick%1,n=Math.floor(tick)*11+i;
+ x=140+rand(n)*1000;y=125+rand(n+100)*325;g.globalAlpha*=1-age;
+ for(let j=0;j<78;j++){
+ let angle=j*2.4,d=(1-Math.exp(-age*4))*(65+rand(j)*175)*(.8+v*.5);
+ g.strokeStyle=j%4?k:'#ffffff';g.lineWidth=2.7;g.beginPath();
+ for(let h of [.9,1])g.lineTo(x+Math.cos(angle)*d*h,y+Math.sin(angle)*d*h+age*age*155*h);
+ g.stroke();glow(x+Math.cos(angle)*d,y+Math.sin(angle)*d+age*age*155,6,k)}
+ }else if(e.id==1||e.id==3){
+ y=(y+u*(e.id==1?135:52)*(1+rand(i)))%780-30;g.translate(x+Math.sin(a)*45,y);g.rotate(a);
+ if(e.id==1){g.fillStyle=[col,'#ff82ae','#76f3ff','#ffdc74'][i%4];g.fillRect(-r,-r,r*2,r*3*Math.cos(a*3))}
+ else{g.beginPath();g.ellipse(0,0,r*1.65,r*(.55+.35*Math.sin(a)),.4,0,pi*2);g.fill()}
+ }else if(e.id==2){
+ g.translate(x,y);r*=1.3+Math.sin(a*2);glow(0,0,r*2.5,k+'');g.fillStyle='#ffffff';g.beginPath();
+ for(let j=0;j<8;j++){let b=j*pi/4,s=j%2?r*.24:r*1.8;g.lineTo(Math.cos(b)*s,Math.sin(b)*s)}g.fill()
+ }else{g.globalAlpha*=.4;glow(x,H-(y+u*38)%H,r*6,k)}
+ g.restore()}
+ g.restore()}
+ }}
+
+const $=id=>document.getElementById(id),names=['花火','紙吹雪','星','桜','光の粒','オーロラ'],colors=['#ff9cee','#ad8cff','#84dfff','#ff98bf','#7eabff','#ae55ff'];
+function fx(id,side,start=0,always=false){return {id,side,start,always,len:5,tint:colors[id],speed:1,opacity:90,react:true}}
+let p={duration:30,base:'#090b25',transparent:false,env:[],fx:[fx(5,'back',0,true),fx(0,'back',0,true),fx(2,'front',0,true),fx(1,'front',10)]},sel=p.fx[2],pic=null,t=0,playing=false,ctx,buffer,source,origin,drag,version=0;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');
+function draw(){
+ render($('screen'),p,t,$('view').value,pic);
+ $('needle').style.left=t/p.duration*100+'%';$('clock').textContent=fmt(t)+' / '+fmt(p.duration)}
+function lanes(){
+ $('lanes').replaceChildren();
+ for(let e of p.fx){
+ let d=document.createElement('div'),b=document.createElement('button');
+ b.textContent=(e.side=='front'?'前景':'背景')+' · '+names[e.id]+(e.always?'  ∞':'');
+ b.className=e.side+(e==sel?' chosen':'');b.style.left=(e.always?0:e.start/p.duration*100)+'%';b.style.width=(e.always?100:Math.min(e.len,p.duration-e.start)/p.duration*100)+'%';
+ b.onpointerdown=ev=>{ev.stopPropagation();sel=e;drag={x:ev.clientX,start:e.start,e};refresh()};
+ b.onclick=()=>{sel=e;refresh()};d.append(b);$('lanes').append(d)}
+}
+const keys=['side','start','len','always','react','tint','speed','opacity'];
+function refresh(){
+ $('duration').value=p.duration;$('duration').disabled=!!buffer;$('base').value=p.base;$('transparent').checked=p.transparent;
+ $('edit').hidden=!sel;
+ if(sel){$('nameFx').textContent=names[sel.id];for(let k of keys)$(k)[typeof sel[k]=='boolean'?'checked':'value']=sel[k];
+ $('start').disabled=$('len').disabled=sel.always;$('rate').textContent=sel.speed+'×'}
+ lanes();draw()}
+function clamp(e){e.start=Math.max(0,Math.min(e.start,p.duration-.1));e.len=Math.max(.1,Math.min(e.len,p.duration-e.start))}
+for(let k of keys)$(k)[['len','start'].includes(k)?'onchange':'oninput']=()=>{
+ let el=$(k);sel[k]=el.type=='checkbox'?el.checked:['range','number'].includes(el.type)?+el.value:el.value;
+ clamp(sel);if(k=='start')seek(sel.start);refresh()};
+names.forEach((n,id)=>{
+ let b=document.createElement('button'),c=document.createElement('canvas');c.width=240;c.height=140;
+ render(c,{...p,fx:[fx(id,'back')]},.85,'all');b.append(c,n);$('library').append(b);
+ b.onclick=()=>{if(t>p.duration-.1)seek(0);sel=fx(id,$('layer').value,Math.floor(t*10)/10);clamp(sel);p.fx.push(sel);refresh()}});
+$('remove').onclick=()=>{p.fx.splice(p.fx.indexOf(sel),1);sel=null;refresh()};
+$('reset').onclick=()=>{if(confirm('すべての演出を削除しますか？')){p.fx=[];sel=null;refresh()}};
+$('view').onchange=draw;$('base').oninput=()=>{p.base=$('base').value;draw()};$('transparent').onchange=()=>{p.transparent=$('transparent').checked;draw()};
+function stop(){if(source){source.stop();source=null}playing=false;$('play').textContent='▶ 再生'}
+function run(){
+ if(t>=p.duration)t=0;
+ if(buffer){ctx.resume();source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start(0,t)}
+ origin=now()-t;playing=true;$('play').textContent='Ⅱ 停止'}
+function now(){return buffer?ctx.currentTime:performance.now()/1000}
+function seek(s){let go=playing;stop();t=Math.max(0,Math.min(p.duration,s));if(go)run();draw()}
+function tick(){
+ if(playing){t=now()-origin;if(t>=p.duration){stop();t=p.duration;if($('repeat').checked)run()}draw()}
+ requestAnimationFrame(tick)}
+$('home').onclick=()=>seek(0);$('play').onclick=()=>playing?stop():run();
+document.onkeydown=e=>{if(e.code=='Space'&&!e.repeat&&!$('out').open&&!['INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();$('play').click()}};
+const track=$('track');
+function move(ev){
+ if(!drag)return;let box=track.getBoundingClientRect();
+ if(drag.e){if(drag.e.always)return;drag.e.start=Math.max(0,Math.min(p.duration-drag.e.len,Math.round((drag.start+(ev.clientX-drag.x)*p.duration/box.width)*10)/10));lanes();draw()}
+ else seek((ev.clientX-box.left)/box.width*p.duration)}
+track.onpointerdown=ev=>{drag={};move(ev)};window.onpointermove=move;window.onpointercancel=window.onpointerup=()=>drag=null;
+function resize(s){stop();p.duration=s;t=0;p.fx.forEach(clamp);refresh()}
+$('duration').onchange=()=>resize(Math.max(1,Math.min(7200,+$('duration').value)));
+function wave(){
+ let c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ for(let i=0;i<10;i++){g.fillStyle='#9697bd';g.font='18px monospace';g.fillText(fmt(i*p.duration/10),i*180+3,20)}
+ g.fillStyle='#9982ef';for(let i=0;i<600;i++){let h=p.env[Math.floor(i*p.env.length/600)]/8||1;g.fillRect(i*3,57-h,2,h*2)}}
+$('duration').addEventListener('change',wave);
+function input(id,fn){$(id).onchange=async ev=>{let f=ev.target.files[0];ev.target.value='';if(f)try{await fn(f)}catch(err){alert('読込エラー '+err.message)}}}
+input('portrait',async f=>{pic=await createImageBitmap(f);$('clearPic').hidden=false;draw()});
+$('clearPic').onclick=()=>{pic=null;$('clearPic').hidden=true;draw()};
+input('audioFile',async f=>{
+ let token=++version;ctx??=new AudioContext();await ctx.resume();let audio=await ctx.decodeAudioData(await f.arrayBuffer());if(token!=version)return;
+ if(audio.duration<.1||audio.duration>7200)throw Error('0.1秒〜2時間の音源を選んでください');
+ let data=audio.getChannelData(0),step=audio.sampleRate/30,env=[],max=.001;
+ for(let i=0;i<audio.duration*30;i++){let sum=0;for(let j=Math.floor(i*step);j<Math.min(data.length,(i+1)*step);j+=4)sum+=data[j]**2;
+ let r=Math.sqrt(sum);max=Math.max(max,r);env.push(r)}
+ p.env=env.map(v=>Math.round(255*v/max));buffer=audio;$('song').textContent=f.name;resize(audio.duration);wave()});
+function download(name,data,type){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download='UtaStage-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('save').onclick=()=>download('project.json',JSON.stringify({...p,env:[]}), 'application/json');
+input('openFile',async f=>{
+ let q=JSON.parse(await f.text()),color=s=>typeof s=='string'&&/^#[0-9a-f]{6}$/i.test(s);
+ if(!Number.isFinite(q.duration)||q.duration<.1||q.duration>7200||!color(q.base)||!Array.isArray(q.fx)||!q.fx.every(e=>Number.isInteger(e.id)&&e.id>=0&&e.id<6&&color(e.tint)&&['front','back'].includes(e.side)&&['speed','opacity','len','start'].every(k=>Number.isFinite(e[k]))&&typeof e.react=='boolean'&&typeof e.always=='boolean'))throw Error('プロジェクト形式が違います');
+ version++;stop();buffer=null;p={...q,env:[]};sel=p.fx[0];$('song').textContent='音源を再選択してください';resize(q.duration);wave()});
+$('exportBtn').onclick=()=>{$('out').showModal()};$('closeBtn').onclick=()=>$('out').close();
+for(let side of ['front','back'])$(side).onclick=()=>{
+ let data=JSON.stringify({...p,fx:p.fx.filter(e=>e.side==side)}).replaceAll('<','\\u003c');
+ download(side+'.html','<!doctype html><meta charset=utf-8><style>body{margin:0;overflow:hidden;background:transparent}canvas{width:100vw;height:100vh}</style><canvas width=1920 height=1080></canvas><script>'+render.toString()+
+ ';const p='+data+',c=document.querySelector("canvas"),start=performance.now();function frame(){let t=(performance.now()-start)/1000;'+
+ ($('loopOut').checked?'t%=p.duration;':'if(t>=p.duration){c.getContext("2d").clearRect(0,0,1920,1080);return}')+
+ 'render(c,p,t,"'+side+'");requestAnimationFrame(frame)}frame()<\/script>','text/html')};
+wave();refresh();tick();
+</script></html>
